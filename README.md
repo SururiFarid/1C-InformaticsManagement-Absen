@@ -3,7 +3,7 @@
 Versi ini dikembangkan langsung dari source V3 yang diberikan. Fitur V3 tetap dipertahankan, dengan tambahan pembatasan satu akun peserta untuk satu identitas browser.
 
 ## Fitur V4
-- Semua fitur V3: login peserta, scan QR melalui kamera website, QR dinamis, jadwal, status Hadir/Terlambat otomatis, dashboard admin, rekap, ubah status, ekspor CSV.
+- Semua fitur V4: login peserta, scan QR melalui kamera website, QR dinamis, jadwal, status Hadir/Terlambat otomatis, dashboard admin, rekap, ubah status, ekspor CSV.
 - Saat login pertama, browser terikat ke akun peserta.
 - Satu akun hanya dapat terikat ke satu browser.
 - Satu browser hanya dapat terikat ke satu akun.
