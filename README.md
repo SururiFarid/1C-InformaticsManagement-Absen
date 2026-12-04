@@ -1,4 +1,4 @@
-# 1C Infromatics Management Attendance System V4 — QR Dinamis + Device Binding
+# 1C Informatics Management Attendance System V4 — QR Dinamis + Device Binding
 
 Versi ini dikembangkan langsung dari source V3 yang diberikan. Fitur V3 tetap dipertahankan, dengan tambahan pembatasan satu akun peserta untuk satu identitas browser.
 
