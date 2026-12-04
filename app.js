@@ -673,15 +673,29 @@
   $("closeQr").addEventListener("click", stopQrDisplay);
   $("stopQr").addEventListener("click", stopQrDisplay);
 
-  // ---------------- EXPORT ----------------
+ // ---------------- EXPORT ----------------
   $("exportCsv").addEventListener("click", () => {
+    const formatWib = isoString => {
+      if (!isoString) return "";
+      const date = new Date(isoString);
+      return date.toLocaleString("id-ID", {
+        timeZone: "Asia/Jakarta",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      }).replace(/\./g, ":") + " WIB";
+    };
+
     const rows = [
       ["Nama Peserta", "Kegiatan", "Status", "Waktu"],
       ...attendanceCache.map(record => [
         record.participants?.name || "",
         record.events?.title || "",
         record.status,
-        record.created_at
+        formatWib(record.created_at)
       ])
     ];
     const csv = rows.map(row =>
@@ -691,7 +705,7 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "rekap-absensi-khoz.csv";
+    link.download = "rekap-absensi.csv";
     link.click();
     URL.revokeObjectURL(url);
   });
