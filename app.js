@@ -273,9 +273,9 @@
     try {
       let qr;
       try { qr = JSON.parse(rawText); }
-      catch (_) { throw new Error("QR tidak dikenali. Pastikan memindai QR dari dashboard MI."); }
+      catch (_) { throw new Error("QR tidak dikenali. Pastikan memindai QR dari dashboard 1C Informatics Management."); }
 
-      if (qr.app !== "KHOZ_ATTENDANCE" || qr.v !== 3 ||
+      if (qr.app !== "1C_ATTENDANCE" || qr.v !== 3 ||
           qr.event_id !== selectedScanEvent.id || typeof qr.token !== "string") {
         throw new Error("QR tidak cocok dengan kegiatan yang dipilih.");
       }
@@ -335,6 +335,10 @@
 
   // ---------------- ADMIN DASHBOARD ----------------
   async function loadAdminDashboard() {
+    // Otomatis catat 'Alpha' bagi peserta aktif yang belum absen setelah batas waktu habis atau kegiatan ditutup
+    const { error: syncError } = await db.rpc("sync_expired_event_absences");
+    if (syncError) throw syncError;
+
     const [participants, events, attendance, deviceResult] = await Promise.all([
       db.from("participants").select("id,name,active").order("name"),
       db.from("events").select("id,title,start_at,late_after,end_at,is_open").order("start_at", { ascending: false }),
@@ -422,7 +426,9 @@
             .update({ is_open: nextState }).eq("id", button.dataset.id);
           if (error) throw error;
           await loadAdminDashboard();
-          toast(nextState ? "Jadwal absensi dibuka." : "Jadwal absensi ditutup.");
+          toast(nextState
+            ? "Jadwal absensi dibuka."
+            : "Jadwal absensi ditutup. Peserta yang belum absen otomatis dicatat Alpha.");
         } catch (error) {
           toast(error.message || "Gagal mengubah status kegiatan.", true);
         }
@@ -438,7 +444,7 @@
           <td>${formatDate(record.created_at)}</td>
           <td>
             <select class="status-select" data-record="${escapeHtml(record.id)}" aria-label="Pilih status">
-              ${["Hadir","Terlambat","Izin","Sakit"].map(status =>
+              ${["Hadir","Terlambat","Izin","Sakit","Alpha"].map(status =>
                 `<option value="${status}" ${record.status === status ? "selected" : ""}>${status}</option>`
               ).join("")}
             </select>
@@ -459,7 +465,7 @@
             .eq("id", recordId);
           if (error) throw error;
           await loadAdminDashboard();
-          toast("Status absensi berhasil diperbarui.");
+          toast("Status absensi berhasil diperbarui oleh admin.");
         } catch (error) {
           toast(error.message || "Gagal memperbarui status.", true);
         } finally {
@@ -603,7 +609,7 @@
   $("refreshAdmin").addEventListener("click", async () => {
     try {
       await loadAdminDashboard();
-      toast("Dashboard diperbarui.");
+      toast("Dashboard diperbarui & status Alpha disinkronkan.");
     } catch (error) {
       toast(error.message || "Gagal memuat dashboard.", true);
     }
@@ -627,7 +633,7 @@
       if (error) throw error;
 
       const payload = JSON.stringify({
-        app: "KHOZ_ATTENDANCE",
+        app: "1C_ATTENDANCE",
         v: 3,
         event_id: qrEventId,
         token: data.token
@@ -673,8 +679,14 @@
   $("closeQr").addEventListener("click", stopQrDisplay);
   $("stopQr").addEventListener("click", stopQrDisplay);
 
- // ---------------- EXPORT ----------------
-  $("exportCsv").addEventListener("click", () => {
+  // ---------------- EXPORT ----------------
+  $("exportCsv").addEventListener("click", async () => {
+    try {
+      await loadAdminDashboard();
+    } catch (_) {
+      // Tetap ekspor data cache jika gagal refresh
+    }
+
     const formatWib = isoString => {
       if (!isoString) return "";
       const date = new Date(isoString);
